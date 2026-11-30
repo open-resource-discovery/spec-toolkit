@@ -30,7 +30,7 @@ It builds on the widely supported [JSON Schema](https://json-schema.org/) standa
 
 Spec Toolkit generates Markdown documentation and distributable JSON Schema files from a JSON Schema source.
 
-Plugins can generate other formats, including TypeScript types, Mermaid diagrams, and CSV files.
+Plugins can generate other formats, including TypeScript types, Mermaid diagrams, CSV files, UMS metadata, and knowledge graph vocabularies (RDF/SHACL in Turtle).
 See the [best practices](./best-practices.md) for guidance on writing clear, evolvable specifications.
 
 ### Contact
