@@ -96,7 +96,7 @@
     "rehype-slug": "6.0.0",
     "remark-gfm": "4.0.1",
     "typescript": "7.0.2",
-    "@tsconfig/node22": "22.0.7"
+    "@tsconfig/node24": "24.0.0"
   },
   "browserslist": {
     "production": [
