@@ -484,6 +484,27 @@ The following configuration adds a Mermaid class diagram and CSV/XLSX summaries.
 The Java annotations plugin generates annotations and model classes and requires `packageAnnotations` and `modelPackage` options.
 The UMS plugin is specialized metadata output and introduces `x-ums-type`, `x-ums-visibility`, `x-ums-implements`, and `x-ums-reverse-relationship`.
 Use those plugin-specific annotations only with the UMS plugin.
+The vocabulary plugin generates a knowledge graph vocabulary (RDFS + SKOS + SHACL) as a single Turtle (`.ttl`) file.
+It is the third stage of the `spec -> UMS -> KG` pipeline and therefore reuses the same `x-ums-*` annotations rather than introducing new ones.
+It is specification-agnostic: the `namespace` and `prefix` options are required, while all editorial content (vocabulary metadata, class hierarchy, mappings to external vocabularies, and controlled-value prose) is supplied through `overrides` overlay files.
+
+```json
+{
+  "plugins": [
+    {
+      "packageName": "./node_modules/@open-resource-discovery/spec-toolkit/dist/plugin/vocabulary/index.js",
+      "options": {
+        "namespace": "https://open-resource-discovery.org/vocab#",
+        "prefix": "ord",
+        "fileName": "ord-vocabulary.ttl",
+        "versionSourceProperty": "openResourceDiscovery",
+        "overrides": ["./document.vocab.yaml"]
+      }
+    }
+  ]
+}
+```
+
 Plugins remove their annotations from the exported JSON Schema unless their `preservedPluginSpecificXProperties` option lists the names to retain.
 Plugins receive main source schemas rather than extension-merged schemas, so do not assume that plugin output contains extension-injected properties.
 
