@@ -53,7 +53,7 @@ jobs:
           node-version: "26"
 
       - name: Install pinned npm for dependency policy
-        run: npm install --global --ignore-scripts npm@11.20.0 --registry=https://registry.npmjs.org/
+        run: npm install --global --ignore-scripts npm@11.21.3 --registry=https://registry.npmjs.org/
 
       - name: Build candidate package
         working-directory: spec-toolkit
