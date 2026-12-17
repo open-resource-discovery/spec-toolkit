@@ -1,6 +1,6 @@
-import * as WorkbookPackage from "exceljs";
 import fs from "fs-extra";
 import type { JSONSchema7, JSONSchema7Object } from "json-schema";
+import { utils, write } from "xlsx";
 import type { SpecJsonSchemaRoot } from "../../generated/spec/spec-v1/types/index.js";
 import { resolveConfiguredPath } from "../../generationContext.js";
 import { log, logWritten } from "../../util/log.js";
@@ -130,13 +130,18 @@ async function writeExcelFiles(
   headers: string[],
   data: OrdSimplifiedTableFormat[],
 ): Promise<void> {
-  const workbook = new WorkbookPackage.default.Workbook();
-  const worksheet = workbook.addWorksheet("Sheet 1");
-  worksheet.addRow(headers);
-  data.forEach((obj): void => {
-    worksheet.addRow(Object.values(obj));
-  });
+  const rows = data.map(({ entityName, propertyName, isPropertyMandatory, propertyType }) => [
+    entityName,
+    propertyName,
+    isPropertyMandatory,
+    propertyType,
+  ]);
+  const workbook = utils.book_new();
+  utils.book_append_sheet(workbook, utils.aoa_to_sheet([headers, ...rows]), "Sheet 1");
   const filePath = `${outputPath}/${schemaTitle}.xlsx`;
-  await workbook.xlsx.writeFile(resolveConfiguredPath(filePath));
+  await fs.outputFile(
+    resolveConfiguredPath(filePath),
+    write(workbook, { bookType: "xlsx", type: "buffer", compression: true }),
+  );
   logWritten(filePath);
 }
