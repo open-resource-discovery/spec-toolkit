@@ -23,11 +23,16 @@ describe("CLI plugin config tests", () => {
       $schema: "http://json-schema.org/draft-07/schema#",
       title: "Person",
       type: "object",
-      properties: {
-        firstName: { type: "string" },
-        lastName: { type: "string" },
+      definitions: {
+        Person: {
+          type: "object",
+          properties: {
+            firstName: { type: "string" },
+            age: { type: "integer" },
+          },
+          required: ["firstName"],
+        },
       },
-      required: ["firstName", "lastName"],
     };
     const schemaPath = path.join(tmpTestData, "person.schema.yaml");
     fs.writeFileSync(schemaPath, yaml.dump(schema), "utf8");
@@ -62,29 +67,30 @@ describe("CLI plugin config tests", () => {
 
         const cliArguments = [cliScriptPath, "-c", `./src/__tests__/${tmpTestDataName}/config.json`];
 
-        const resultPromise = spawnAsync(cliBin, cliArguments);
+        const { stdout, stderr } = await spawnAsync(cliBin, cliArguments);
+        expect(stdout).toContain(`SUCCESS: Documentation successfully generated to src/__tests__/${tmpTestOutputName}`);
+        expect(stderr).toEqual("");
 
-        try {
-          const { stdout, stderr } = await resultPromise;
+        const tabularOutput = path.join(tmpTestOutput, "plugin", "tabular");
+        expect(fs.readdirSync(tabularOutput).sort()).toEqual(["Person.csv", "Person.xlsx"]);
 
-          expect(stdout).toContain(
-            `SUCCESS: Documentation successfully generated to src/__tests__/${tmpTestOutputName}`,
-          );
-          // Check that stderr is empty
-          expect(stderr).toEqual("");
+        const workbook = read(fs.readFileSync(path.join(tabularOutput, "Person.xlsx")), { type: "buffer" });
+        expect(workbook.SheetNames).toEqual(["Sheet 1"]);
+        const rows = utils.sheet_to_json(workbook.Sheets["Sheet 1"], { header: 1 });
+        expect(rows).toEqual([
+          ["Entity Name", "Property Name", "Mandatory", "Property Type"],
+          ["Person", "firstName", true, "string"],
+          ["Person", "age", false, "integer"],
+        ]);
 
-          // Read output files and check their content
-          const tabularOutput = path.join(tmpTestOutput, "plugin", "tabular");
-          const tabularPluginGeneratedContent = fs.readdirSync(tabularOutput);
-
-          expect(tabularPluginGeneratedContent.length).toEqual(2);
-          const workbook = read(fs.readFileSync(path.join(tabularOutput, "Person.xlsx")), { type: "buffer" });
-          expect(workbook.SheetNames).toEqual(["Sheet 1"]);
-          const rows = utils.sheet_to_json(workbook.Sheets["Sheet 1"], { header: 1 });
-          expect(rows[0]).toEqual(["Entity Name", "Property Name", "Mandatory", "Property Type"]);
-        } catch (e) {
-          expect(e).toEqual("expect this to never happen because above code should not throw an error");
-        }
+        const csv = fs.readFileSync(path.join(tabularOutput, "Person.csv"), "utf8");
+        expect(csv).toEqual(
+          [
+            "Entity Name,Property Name,Mandatory,Property Type",
+            "Person,firstName,true,string",
+            "Person,age,false,integer",
+          ].join("\n"),
+        );
       });
 
       test("should successfully preserve plugin specific x- properties in the output JSON schema if configured", async () => {
