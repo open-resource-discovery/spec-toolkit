@@ -2,6 +2,7 @@ import path from "node:path";
 import spawnAsync from "@expo/spawn-async";
 import fs from "fs-extra";
 import * as yaml from "js-yaml";
+import { read, utils } from "xlsx";
 import type { SpecToolkitConfigurationDocument } from "../generated/spec-toolkit-config/spec-v1/types/spec-toolkit-config.js";
 import { expectTypeScriptToCompile } from "../testHelpers/expectTypeScriptToCompile.js";
 import { afterAll, beforeAll, describe, expect, test } from "../testHelpers/nodeTest.js";
@@ -73,9 +74,14 @@ describe("CLI plugin config tests", () => {
           expect(stderr).toEqual("");
 
           // Read output files and check their content
-          const tabularPluginGeneratedContent = fs.readdirSync(`src/__tests__/${tmpTestOutputName}/plugin/tabular`);
+          const tabularOutput = path.join(tmpTestOutput, "plugin", "tabular");
+          const tabularPluginGeneratedContent = fs.readdirSync(tabularOutput);
 
           expect(tabularPluginGeneratedContent.length).toEqual(2);
+          const workbook = read(fs.readFileSync(path.join(tabularOutput, "Person.xlsx")), { type: "buffer" });
+          expect(workbook.SheetNames).toEqual(["Sheet 1"]);
+          const rows = utils.sheet_to_json(workbook.Sheets["Sheet 1"], { header: 1 });
+          expect(rows[0]).toEqual(["Entity Name", "Property Name", "Mandatory", "Property Type"]);
         } catch (e) {
           expect(e).toEqual("expect this to never happen because above code should not throw an error");
         }
