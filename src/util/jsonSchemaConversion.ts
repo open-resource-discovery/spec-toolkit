@@ -215,8 +215,40 @@ export function removeAllExtensionProperties(jsonSchema: SpecJsonSchemaRoot): Sp
   );
 }
 
+const DATA_VALUE_KEYWORDS = new Set(["examples", "default", "const", "enum"]);
+const SUBSCHEMA_MAP_KEYWORDS = new Set(["properties", "patternProperties", "definitions", "$defs", "dependencies"]);
+
+function stripTsTypeKeywords(node: unknown): unknown {
+  if (Array.isArray(node)) {
+    return node.map((item) => stripTsTypeKeywords(item));
+  }
+  if (!node || typeof node !== "object") {
+    return node;
+  }
+
+  const result: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(node)) {
+    // `tsType` is a json-schema-to-typescript authoring hint, not a standard JSON Schema keyword.
+    if (key === "tsType" && typeof val === "string") {
+      continue;
+    }
+    if (DATA_VALUE_KEYWORDS.has(key)) {
+      result[key] = val;
+    } else if (SUBSCHEMA_MAP_KEYWORDS.has(key) && val && typeof val === "object" && !Array.isArray(val)) {
+      const cleanedMap: Record<string, unknown> = {};
+      for (const [memberName, memberSchema] of Object.entries(val)) {
+        cleanedMap[memberName] = stripTsTypeKeywords(memberSchema);
+      }
+      result[key] = cleanedMap;
+    } else {
+      result[key] = stripTsTypeKeywords(val);
+    }
+  }
+  return result;
+}
+
 /**
- * Clean up x- properties from schema
+ * Clean up non-standard extension properties (`x-*` and `tsType`) from the emitted JSON Schema.
  *
  */
 export function removeSomeExtensionProperties(
@@ -229,7 +261,7 @@ export function removeSomeExtensionProperties(
     return jsonSchema;
   }
 
-  return JSON.parse(
+  const withoutXProps = JSON.parse(
     JSON.stringify(jsonSchema, (key, val) => {
       return key.startsWith("x-") &&
         !preservedPluginSpecificXProperties.has(key) &&
@@ -238,6 +270,8 @@ export function removeSomeExtensionProperties(
         : val;
     }),
   );
+
+  return stripTsTypeKeywords(withoutXProps) as SpecJsonSchemaRoot;
 }
 
 /**
